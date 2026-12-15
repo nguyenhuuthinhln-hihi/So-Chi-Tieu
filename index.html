@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Chi Tiêu Cá Nhân</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for smooth Donut Chart -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        income: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                        },
+                        expense: {
+                            50: '#fff1f2',
+                            100: '#ffe4e6',
+                            500: '#f43f5e',
+                            600: '#e11d48',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            -webkit-font-smoothing: antialiased;
+        }
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Smooth fade-in animation */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-slate-200 selection:text-slate-900">
+
+    <!-- Top Navigation / Header -->
+    <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-slate-200/80">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <!-- Brand -->
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/>
+                            <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-lg font-semibold tracking-tight text-slate-900 leading-tight">Sổ Chi Tiêu</h1>
+                        <p class="text-xs text-slate-500">Quản lý tài chính cá nhân</p>
+                    </div>
+                </div>
+                
+                <!-- Mobile Clear Sample Button -->
+                <button id="clearSampleBtnMobile" onclick="openConfirmModal('sample')" class="sm:hidden hidden text-xs font-medium text-slate-500 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg transition-colors">
+                    Xóa mẫu
+                </button>
+            </div>
+
+            <!-- Month Selector & Actions -->
+            <div class="flex items-center justify-between sm:justify-end gap-2.5">
+                <div class="flex items-center bg-slate-100/80 border border-slate-200/80 rounded-xl p-1 w-full sm:w-auto justify-between">
+                    <button id="prevMonthBtn" type="button" aria-label="Tháng trước" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-xs transition-all">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                    </button>
+                    
+                    <div class="relative flex items-center px-2">
+                        <span id="monthDisplay" class="text-sm font-medium text-slate-800 select-none min-w-[115px] text-center">Tháng 12, 2026</span>
+                        <input id="monthPicker" type="month" aria-label="Chọn tháng và năm" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full">
+                    </div>
+
+                    <button id="nextMonthBtn" type="button" aria-label="Tháng sau" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-xs transition-all">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                    </button>
+                </div>
+
+                <!-- Desktop Clear Sample Button -->
+                <button id="clearSampleBtnDesktop" onclick="openConfirmModal('sample')" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-rose-600 bg-white border border-slate-200/90 hover:border-rose-200 hover:bg-rose-50/50 px-3 py-2 rounded-xl transition-all whitespace-nowrap">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                    Xóa dữ liệu mẫu
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+        
+        <!-- 3 Overview Stat Cards -->
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <!-- Total Income -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-medium uppercase tracking-wider text-slate-500">Tổng thu</span>
+                    <div class="w-8 h-8 rounded-full bg-income-50 text-income-600 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+                    </div>
+                </div>
+                <p id="totalIncomeEl" class="text-2xl font-bold tracking-tight text-income-600">0 ₫</p>
+            </div>
+
+            <!-- Total Expense -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-medium uppercase tracking-wider text-slate-500">Tổng chi</span>
+                    <div class="w-8 h-8 rounded-full bg-expense-50 text-expense-500 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+                    </div>
+                </div>
+                <p id="totalExpenseEl" class="text-2xl font-bold tracking-tight text-expense-500">0 ₫</p>
+            </div>
+
+            <!-- Current Balance -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-medium uppercase tracking-wider text-slate-500">Số dư hiện tại</span>
+                    <div class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+                    </div>
+                </div>
+                <p id="balanceEl" class="text-2xl font-bold tracking-tight text-slate-900">0 ₫</p>
+            </div>
+        </section>
+
+        <!-- Main Grid: Add Form (Left) + Donut Chart (Right) -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Add Transaction Form -->
+            <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+                <h2 class="text-base font-semibold text-slate-900 mb-4">Thêm giao dịch mới</h2>
+                
+                <form id="transactionForm" class="space-y-4">
+                    <!-- Type Toggle -->
+                    <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl">
+                        <button type="button" id="typeExpenseBtn" onclick="setFormType('expense')" class="py-2 text-sm font-medium rounded-lg transition-all bg-white text-expense-600 shadow-xs">
+                            Chi tiêu
+                        </button>
+                        <button type="button" id="typeIncomeBtn" onclick="setFormType('income')" class="py-2 text-sm font-medium rounded-lg transition-all text-slate-600 hover:text-slate-900">
+                            Thu nhập
+                        </button>
+                    </div>
+
+                    <!-- Amount -->
+                    <div>
+                        <label for="amountInput" class="block text-xs font-medium text-slate-600 mb-1.5">Số tiền (VNĐ)</label>
+                        <div class="relative">
+                            <input type="text" id="amountInput" inputmode="numeric" placeholder="0" required
+                                class="w-full pl-3.5 pr-10 py-2.5 text-base font-semibold text-slate-900 bg-slate-50/70 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 focus:bg-white transition-all">
+                            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-sm font-medium text-slate-400 pointer-events-none">₫</span>
+                        </div>
+                    </div>
+
+                    <!-- Category & Date Row -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label for="categorySelect" class="block text-xs font-medium text-slate-600 mb-1.5">Danh mục</label>
+                            <select id="categorySelect" required
+                                class="w-full px-3 py-2.5 text-sm text-slate-800 bg-slate-50/70 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 focus:bg-white transition-all">
+                                <!-- Populated dynamically -->
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="dateInput" class="block text-xs font-medium text-slate-600 mb-1.5">Ngày</label>
+                            <input type="date" id="dateInput" required
+                                class="w-full px-3 py-2.5 text-sm text-slate-800 bg-slate-50/70 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 focus:bg-white transition-all">
+                        </div>
+                    </div>
+
+                    <!-- Note -->
+                    <div>
+                        <label for="noteInput" class="block text-xs font-medium text-slate-600 mb-1.5">Ghi chú ngắn</label>
+                        <input type="text" id="noteInput" maxlength="80" placeholder="VD: Cà phê sáng, Tiền điện tháng này..."
+                            class="w-full px-3.5 py-2.5 text-sm text-slate-800 bg-slate-50/70 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 focus:bg-white transition-all">
+                    </div>
+
+                    <!-- Submit -->
+                    <button type="submit" id="submitBtn"
+                        class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 active:scale-[0.99] transition-all shadow-xs flex items-center justify-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                        Lưu giao dịch
+                    </button>
+                </form>
+            </div>
+
+            <!-- Donut Chart Section -->
+            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col h-full">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                    <div>
+                        <h2 class="text-base font-semibold text-slate-900">Cơ cấu theo danh mục</h2>
+                        <p id="chartSubtitle" class="text-xs text-slate-500 mt-0.5">Phân bổ chi tiêu trong tháng</p>
+                    </div>
+                    <!-- Chart Type Switch -->
+                    <div class="inline-flex bg-slate-100 p-1 rounded-xl">
+                        <button type="button" id="chartExpenseBtn" onclick="setChartType('expense')" class="px-3 py-1 text-xs font-medium rounded-lg transition-all bg-white text-slate-900 shadow-xs">
+                            Chi tiêu
+                        </button>
+                        <button type="button" id="chartIncomeBtn" onclick="setChartType('income')" class="px-3 py-1 text-xs font-medium rounded-lg transition-all text-slate-500 hover:text-slate-900">
+                            Thu nhập
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Chart & Legend Container -->
+                <div id="chartWrapper" class="grid grid-cols-1 sm:grid-cols-12 gap-6 items-center my-auto">
+                    <!-- Canvas -->
+                    <div class="sm:col-span-6 relative h-56 flex items-center justify-center">
+                        <canvas id="categoryChart"></canvas>
+                        <!-- Center Total Label -->
+                        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                            <span id="chartCenterLabel" class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Tổng chi</span>
+                            <span id="chartCenterValue" class="text-sm sm:text-base font-bold text-slate-800 mt-0.5">0 ₫</span>
+                        </div>
+                    </div>
+
+                    <!-- Custom Legend -->
+                    <div id="chartLegend" class="sm:col-span-6 space-y-2.5 max-h-60 overflow-y-auto pr-1">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+
+                <!-- Empty State for Chart -->
+                <div id="chartEmptyState" class="hidden flex-col items-center justify-center py-12 text-center">
+                    <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+                    </div>
+                    <p class="text-sm font-medium text-slate-700">Chưa có dữ liệu biểu đồ</p>
+                    <p id="chartEmptyDesc" class="text-xs text-slate-400 mt-1 max-w-[240px]">Thêm khoản chi tiêu trong tháng này để xem phân bổ theo danh mục.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Transaction List Section -->
+        <section class="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.02)] overflow-hidden">
+            <!-- List Header & Filters -->
+            <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <h2 class="text-base font-semibold text-slate-900">Lịch sử giao dịch</h2>
+                    <span id="transactionCountBadge" class="text-xs font-medium bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">0</span>
+                </div>
+
+                <!-- Quick Filter Pills -->
+                <div class="inline-flex bg-slate-100 p-1 rounded-xl self-start sm:self-auto">
+                    <button type="button" id="filterAllBtn" onclick="setListFilter('all')" class="px-3 py-1.5 text-xs font-medium rounded-lg transition-all bg-white text-slate-900 shadow-xs">
+                        Tất cả
+                    </button>
+                    <button type="button" id="filterIncomeBtn" onclick="setListFilter('income')" class="px-3 py-1.5 text-xs font-medium rounded-lg transition-all text-slate-500 hover:text-slate-900">
+                        Thu nhập
+                    </button>
+                    <button type="button" id="filterExpenseBtn" onclick="setListFilter('expense')" class="px-3 py-1.5 text-xs font-medium rounded-lg transition-all text-slate-500 hover:text-slate-900">
+                        Chi tiêu
+                    </button>
+                </div>
+            </div>
+
+            <!-- List Body -->
+            <div id="transactionList" class="divide-y divide-slate-100">
+                <!-- Populated dynamically -->
+            </div>
+
+            <!-- Empty State for List -->
+            <div id="listEmptyState" class="hidden flex-col items-center justify-center py-14 px-4 text-center">
+                <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                </div>
+                <p class="text-sm font-medium text-slate-700">Chưa có giao dịch nào</p>
+                <p class="text-xs text-slate-400 mt-1">Các khoản thu chi của bạn trong tháng này sẽ hiển thị tại đây.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 text-center text-xs text-slate-400">
+        Dữ liệu được lưu trữ cục bộ an toàn trên trình duyệt của bạn.
+    </footer>
+
+    <!-- Custom Confirmation Modal (No browser confirm()) -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/30 backdrop-blur-[2px]">
+        <div class="bg-white rounded-2xl border border-slate-200 max-w-sm w-full p-6 shadow-xl animate-fade-in">
+            <h3 id="modalTitle" class="text-base font-semibold text-slate-900">Xác nhận xóa</h3>
+            <p id="modalDesc" class="text-sm text-slate-500 mt-1.5">Bạn có chắc chắn muốn thực hiện thao tác này?</p>
+            <div class="flex items-center justify-end gap-2.5 mt-6">
+                <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200/80 rounded-xl transition-colors">
+                    Hủy
+                </button>
+                <button type="button" id="modalConfirmBtn" class="px-4 py-2 text-sm font-medium text-white bg-expense-500 hover:bg-expense-600 rounded-xl transition-colors">
+                    Xóa
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 bg-slate-900 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg animate-fade-in">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-income-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        <span id="toastMessage">Đã lưu giao dịch</span>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. CONFIGURATION & CATEGORIES
+        // ==========================================
+        const STORAGE_KEY = 'minimal_expense_tracker_v1';
+
+        const CATEGORIES = {
+            expense: [
+                { id: 'Ăn uống', label: 'Ăn uống', icon: '🍜', color: '#f43f5e' },
+                { id: 'Di chuyển', label: 'Di chuyển', icon: '🛵', color: '#fb923c' },
+                { id: 'Học tập', label: 'Học tập', icon: '📚', color: '#3b82f6' },
+                { id: 'Mua sắm', label: 'Mua sắm', icon: '🛍️', color: '#a855f7' },
+                { id: 'Giải trí', label: 'Giải trí', icon: '🎬', color: '#ec4899' },
+                { id: 'Hóa đơn', label: 'Hóa đơn', icon: '⚡', color: '#eab308' },
+                { id: 'Khác', label: 'Khác', icon: '📦', color: '#94a3b8' },
+            ],
+            income: [
+                { id: 'Lương', label: 'Lương', icon: '💼', color: '#10b981' },
+                { id: 'Trợ cấp', label: 'Trợ cấp', icon: '🤝', color: '#14b8a6' },
+                { id: 'Thưởng', label: 'Thưởng', icon: '🎁', color: '#0ea5e9' },
+                { id: 'Khác', label: 'Khác', icon: '✨', color: '#64748b' },
+            ]
+        };
+
+        // Helper to get category metadata
+        function getCategoryMeta(type, categoryId) {
+            const list = CATEGORIES[type] || [];
+            return list.find(c => c.id === categoryId) || { id: categoryId, label: categoryId, icon: '📌', color: '#94a3b8' };
+        }
+
+        // ==========================================
+        // 2. STATE MANAGEMENT
+        // ==========================================
+        const now = new Date();
+        const currentYearMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+        let state = {
+            transactions: [],
+            selectedMonth: currentYearMonth, // YYYY-MM
+            formType: 'expense',             // 'expense' | 'income'
+            chartType: 'expense',            // 'expense' | 'income'
+            listFilter: 'all',               // 'all' | 'income' | 'expense'
+        };
+
+        let chartInstance = null;
+        let pendingModalAction = null;
+        let toastTimeout = null;
+
+        // ==========================================
+        // 3. SAMPLE DATA & LOCALSTORAGE
+        // ==========================================
+        function generateSampleData() {
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const maxDay = Math.min(now.getDate(), 28);
+            const d = (offset) => `${y}-${m}-${String(Math.max(1, maxDay - offset)).padStart(2, '0')}`;
+
+            return [
+                { id: 'sample-1', type: 'income', amount: 15000000, category: 'Lương', date: d(10), note: 'Lương tháng này', isSample: true },
+                { id: 'sample-2', type: 'income', amount: 1500000, category: 'Thưởng', date: d(4), note: 'Thưởng hoàn thành dự án', isSample: true },
+                { id: 'sample-3', type: 'expense', amount: 1250000, category: 'Hóa đơn', date: d(8), note: 'Tiền điện, nước và internet', isSample: true },
+                { id: 'sample-4', type: 'expense', amount: 450000, category: 'Ăn uống', date: d(5), note: 'Đi ăn tối cùng bạn bè', isSample: true },
+                { id: 'sample-5', type: 'expense', amount: 65000, category: 'Ăn uống', date: d(1), note: 'Cà phê sáng & bánh mì', isSample: true },
+                { id: 'sample-6', type: 'expense', amount: 180000, category: 'Di chuyển', date: d(3), note: 'Đổ xăng xe máy', isSample: true },
+                { id: 'sample-7', type: 'expense', amount: 620000, category: 'Mua sắm', date: d(2), note: 'Mua áo sơ mi', isSample: true },
+                { id: 'sample-8', type: 'expense', amount: 350000, category: 'Học tập', date: d(6), note: 'Mua sách chuyên ngành', isSample: true },
+            ];
+        }
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw !== null) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        state.transactions = parsed;
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.error('Lỗi đọc dữ liệu từ localStorage:', err);
+            }
+            // First-time visit: load realistic sample data
+            state.transactions = generateSampleData();
+            saveData();
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state.transactions));
+            } catch (err) {
+                console.error('Lỗi lưu dữ liệu:', err);
+            }
+        }
+
+        // ==========================================
+        // 4. FORMATTING HELPERS
+        // ==========================================
+        function formatVND(amount) {
+            const absVal = Math.abs(Math.round(amount));
+            const formatted = absVal.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            return (amount < 0 ? '-' : '') + formatted + ' ₫';
+        }
+
+        function formatDateVN(isoDate) {
+            if (!isoDate) return '';
+            const [y, m, d] = isoDate.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
+        function formatMonthLabel(ym) {
+            const [y, m] = ym.split('-');
+            return `Tháng ${parseInt(m, 10)}, ${y}`;
+        }
+
+        // ==========================================
+        // 5. UI RENDERING
+        // ==========================================
+        function getMonthTransactions() {
+            return state.transactions
+                .filter(t => t.date && t.date.startsWith(state.selectedMonth))
+                .sort((a, b) => b.date.localeCompare(a.date) || String(b.id).localeCompare(String(a.id)));
+        }
+
+        function renderAll() {
+            renderMonthHeader();
+            renderSampleButton();
+            const monthTx = getMonthTransactions();
+            renderSummaryCards(monthTx);
+            renderChart(monthTx);
+            renderTransactionList(monthTx);
+        }
+
+        function renderMonthHeader() {
+            document.getElementById('monthDisplay').textContent = formatMonthLabel(state.selectedMonth);
+            document.getElementById('monthPicker').value = state.selectedMonth;
+        }
+
+        function renderSampleButton() {
+            const hasSample = state.transactions.some(t => t.isSample);
+            const desktopBtn = document.getElementById('clearSampleBtnDesktop');
+            const mobileBtn = document.getElementById('clearSampleBtnMobile');
+            if (hasSample) {
+                desktopBtn.classList.remove('hidden');
+                desktopBtn.classList.add('sm:inline-flex');
+                mobileBtn.classList.remove('hidden');
+            } else {
+                desktopBtn.classList.add('hidden');
+                desktopBtn.classList.remove('sm:inline-flex');
+                mobileBtn.classList.add('hidden');
+            }
+        }
+
+        function renderSummaryCards(monthTx) {
+            const totalIncome = monthTx.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+            const totalExpense = monthTx.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+            const balance = totalIncome - totalExpense;
+
+            document.getElementById('totalIncomeEl').textContent = formatVND(totalIncome);
+            document.getElementById('totalExpenseEl').textContent = formatVND(totalExpense);
+
+            const balanceEl = document.getElementById('balanceEl');
+            balanceEl.textContent = formatVND(balance);
+            balanceEl.className = 'text-2xl font-bold tracking-tight ' + (
+                balance > 0 ? 'text-slate-900' : (balance < 0 ? 'text-expense-600' : 'text-slate-700')
+            );
+        }
+
+        function renderChart(monthTx) {
+            const filtered = monthTx.filter(t => t.type === state.chartType);
+            const chartWrapper = document.getElementById('chartWrapper');
+            const emptyState = document.getElementById('chartEmptyState');
+            const emptyDesc = document.getElementById('chartEmptyDesc');
+            const subtitle = document.getElementById('chartSubtitle');
+
+            subtitle.textContent = state.chartType === 'expense'
+                ? 'Phân bổ chi tiêu trong tháng'
+                : 'Phân bổ thu nhập trong tháng';
+
+            if (filtered.length === 0) {
+                chartWrapper.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+                emptyDesc.textContent = state.chartType === 'expense'
+                    ? 'Thêm khoản chi tiêu trong tháng này để xem phân bổ theo danh mục.'
+                    : 'Thêm khoản thu nhập trong tháng này để xem phân bổ theo danh mục.';
+                if (chartInstance) {
+                    chartInstance.destroy();
+                    chartInstance = null;
+                }
+                return;
+            }
+
+            chartWrapper.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+            emptyState.classList.remove('flex');
+
+            // Group by category
+            const totalsMap = {};
+            let grandTotal = 0;
+            filtered.forEach(t => {
+                totalsMap[t.category] = (totalsMap[t.category] || 0) + t.amount;
+                grandTotal += t.amount;
+            });
+
+            const sortedEntries = Object.entries(totalsMap).sort((a, b) => b[1] - a[1]);
+            const labels = [];
+            const data = [];
+            const colors = [];
+
+            sortedEntries.forEach(([catId, amount]) => {
+                const meta = getCategoryMeta(state.chartType, catId);
+                labels.push(meta.label);
+                data.push(amount);
+                colors.push(meta.color);
+            });
+
+            // Update center text
+            document.getElementById('chartCenterLabel').textContent = state.chartType === 'expense' ? 'Tổng chi' : 'Tổng thu';
+            document.getElementById('chartCenterValue').textContent = formatVND(grandTotal);
+
+            // Render Chart.js Donut
+            const ctx = document.getElementById('categoryChart').getContext('2d');
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: colors,
+                        borderColor: '#ffffff',
+                        borderWidth: 2,
+                        hoverOffset: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '72%',
+                    animation: {
+                        duration: 450
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            titleFont: { family: 'Inter', size: 12, weight: '600' },
+                            bodyFont: { family: 'Inter', size: 12 },
+                            padding: 10,
+                            cornerRadius: 10,
+                            displayColors: true,
+                            callbacks: {
+                                label: function(context) {
+                                    const val = context.raw;
+                                    const pct = grandTotal > 0 ? ((val / grandTotal) * 100).toFixed(1) : 0;
+                                    return ` ${formatVND(val)} (${pct}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Render Custom Legend
+            const legendContainer = document.getElementById('chartLegend');
+            legendContainer.innerHTML = sortedEntries.map(([catId, amount]) => {
+                const meta = getCategoryMeta(state.chartType, catId);
+                const pct = grandTotal > 0 ? ((amount / grandTotal) * 100).toFixed(1) : '0.0';
+                return `
+                    <div class="flex items-center justify-between text-sm gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${meta.color}"></span>
+                            <span class="text-slate-700 font-medium truncate">${meta.icon} ${meta.label}</span>
+                        </div>
+                        <div class="flex items-center gap-2.5 shrink-0">
+                            <span class="text-slate-900 font-semibold text-xs sm:text-sm">${formatVND(amount)}</span>
+                            <span class="text-xs text-slate-400 w-11 text-right">${pct}%</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderTransactionList(monthTx) {
+            const listEl = document.getElementById('transactionList');
+            const emptyEl = document.getElementById('listEmptyState');
+            const badgeEl = document.getElementById('transactionCountBadge');
+
+            const filtered = state.listFilter === 'all'
+                ? monthTx
+                : monthTx.filter(t => t.type === state.listFilter);
+
+            badgeEl.textContent = filtered.length;
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                emptyEl.classList.add('flex');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            emptyEl.classList.remove('flex');
+
+            listEl.innerHTML = filtered.map(tx => {
+                const meta = getCategoryMeta(tx.type, tx.category);
+                const isIncome = tx.type === 'income';
+                const amountClass = isIncome ? 'text-income-600' : 'text-expense-500';
+                const amountPrefix = isIncome ? '+' : '-';
+                const titleText = tx.note ? escapeHTML(tx.note) : meta.label;
+
+                return `
+                    <div class="px-5 sm:px-6 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition-colors group">
+                        <div class="flex items-center gap-3.5 min-w-0">
+                            <div class="w-10 h-10 rounded-xl bg-slate-100/90 flex items-center justify-center text-lg shrink-0">
+                                ${meta.icon}
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-sm font-medium text-slate-900 truncate">${titleText}</p>
+                                <div class="flex items-center gap-2 mt-0.5 text-xs text-slate-500">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-medium">${meta.label}</span>
+                                    <span>•</span>
+                                    <span>${formatDateVN(tx.date)}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-3 shrink-0">
+                            <span class="text-sm sm:text-base font-semibold ${amountClass} whitespace-nowrap">
+                                ${amountPrefix}${formatVND(tx.amount)}
+                            </span>
+                            <button type="button" onclick="deleteTransaction('${tx.id}')" aria-label="Xóa giao dịch"
+                                class="p-1.5 rounded-lg text-slate-300 hover:text-expense-500 hover:bg-expense-50 transition-all sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // ==========================================
+        // 6. INTERACTIONS & CONTROLS
+        // ==========================================
+        function populateCategories(type) {
+            const select = document.getElementById('categorySelect');
+            const list = CATEGORIES[type] || [];
+            select.innerHTML = list.map(c => `<option value="${c.id}">${c.icon} ${c.label}</option>`).join('');
+        }
+
+        function setFormType(type) {
+            state.formType = type;
+            const expBtn = document.getElementById('typeExpenseBtn');
+            const incBtn = document.getElementById('typeIncomeBtn');
+
+            if (type === 'expense') {
+                expBtn.className = 'py-2 text-sm font-medium rounded-lg transition-all bg-white text-expense-600 shadow-xs';
+                incBtn.className = 'py-2 text-sm font-medium rounded-lg transition-all text-slate-600 hover:text-slate-900';
+            } else {
+                incBtn.className = 'py-2 text-sm font-medium rounded-lg transition-all bg-white text-income-600 shadow-xs';
+                expBtn.className = 'py-2 text-sm font-medium rounded-lg transition-all text-slate-600 hover:text-slate-900';
+            }
+            populateCategories(type);
+        }
+
+        function setChartType(type) {
+            state.chartType = type;
+            const expBtn = document.getElementById('chartExpenseBtn');
+            const incBtn = document.getElementById('chartIncomeBtn');
+
+            if (type === 'expense') {
+                expBtn.className = 'px-3 py-1 text-xs font-medium rounded-lg transition-all bg-white text-slate-900 shadow-xs';
+                incBtn.className = 'px-3 py-1 text-xs font-medium rounded-lg transition-all text-slate-500 hover:text-slate-900';
+            } else {
+                incBtn.className = 'px-3 py-1 text-xs font-medium rounded-lg transition-all bg-white text-slate-900 shadow-xs';
+                expBtn.className = 'px-3 py-1 text-xs font-medium rounded-lg transition-all text-slate-500 hover:text-slate-900';
+            }
+            renderChart(getMonthTransactions());
+        }
+
+        function setListFilter(filter) {
+            state.listFilter = filter;
+            const btns = {
+                all: document.getElementById('filterAllBtn'),
+                income: document.getElementById('filterIncomeBtn'),
+                expense: document.getElementById('filterExpenseBtn')
+            };
+
+            Object.entries(btns).forEach(([key, btn]) => {
+                if (key === filter) {
+                    btn.className = 'px-3 py-1.5 text-xs font-medium rounded-lg transition-all bg-white text-slate-900 shadow-xs';
+                } else {
+                    btn.className = 'px-3 py-1.5 text-xs font-medium rounded-lg transition-all text-slate-500 hover:text-slate-900';
+                }
+            });
+
+            renderTransactionList(getMonthTransactions());
+        }
+
+        function changeMonth(delta) {
+            const [y, m] = state.selectedMonth.split('-').map(Number);
+            const date = new Date(y, m - 1 + delta, 1);
+            state.selectedMonth = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+            syncDefaultDateInput();
+            renderAll();
+        }
+
+        function syncDefaultDateInput() {
+            const dateInput = document.getElementById('dateInput');
+            if (state.selectedMonth === currentYearMonth) {
+                dateInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            } else {
+                dateInput.value = `${state.selectedMonth}-01`;
+            }
+        }
+
+        function deleteTransaction(id) {
+            state.transactions = state.transactions.filter(t => t.id !== id);
+            saveData();
+            renderAll();
+            showToast('Đã xóa giao dịch');
+        }
+
+        // Custom Modal Logic
+        function openConfirmModal(actionType) {
+            pendingModalAction = actionType;
+            const modal = document.getElementById('confirmModal');
+            const title = document.getElementById('modalTitle');
+            const desc = document.getElementById('modalDesc');
+
+            if (actionType === 'sample') {
+                title.textContent = 'Xóa dữ liệu mẫu?';
+                desc.textContent = 'Các giao dịch mẫu ban đầu sẽ bị xóa. Những giao dịch do bạn tự thêm vẫn được giữ nguyên.';
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingModalAction = null;
+        }
+
+        document.getElementById('modalConfirmBtn').addEventListener('click', () => {
+            if (pendingModalAction === 'sample') {
+                state.transactions = state.transactions.filter(t => !t.isSample);
+                saveData();
+                renderAll();
+                showToast('Đã xóa dữ liệu mẫu');
+            }
+            closeConfirmModal();
+        });
+
+        // Close modal on backdrop click
+        document.getElementById('confirmModal').addEventListener('click', (e) => {
+            if (e.target.id === 'confirmModal') closeConfirmModal();
+        });
+
+        // Toast Helper
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 2400);
+        }
+
+        // ==========================================
+        // 7. EVENT LISTENERS & INITIALIZATION
+        // ==========================================
+        // Live format amount input with thousand separators (.)
+        const amountInput = document.getElementById('amountInput');
+        amountInput.addEventListener('input', (e) => {
+            const rawDigits = e.target.value.replace(/\D/g, '');
+            if (!rawDigits) {
+                e.target.value = '';
+                return;
+            }
+            e.target.value = Number(rawDigits).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        });
+
+        // Form Submit
+        document.getElementById('transactionForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const rawAmount = parseInt(amountInput.value.replace(/\D/g, ''), 10);
+            if (!rawAmount || rawAmount <= 0) {
+                amountInput.focus();
+                return;
+            }
+
+            const category = document.getElementById('categorySelect').value;
+            const date = document.getElementById('dateInput').value;
+            const note = document.getElementById('noteInput').value.trim();
+
+            const newTx = {
+                id: 'tx-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                type: state.formType,
+                amount: rawAmount,
+                category: category,
+                date: date,
+                note: note,
+                isSample: false
+            };
+
+            state.transactions.push(newTx);
+            saveData();
+
+            // Switch view to the month of the added transaction if different
+            const txMonth = date.slice(0, 7);
+            if (txMonth && txMonth !== state.selectedMonth) {
+                state.selectedMonth = txMonth;
+            }
+
+            // Reset inputs
+            amountInput.value = '';
+            document.getElementById('noteInput').value = '';
+
+            renderAll();
+            showToast(state.formType === 'income' ? 'Đã thêm khoản thu nhập' : 'Đã thêm khoản chi tiêu');
+        });
+
+        // Month Navigation
+        document.getElementById('prevMonthBtn').addEventListener('click', () => changeMonth(-1));
+        document.getElementById('nextMonthBtn').addEventListener('click', () => changeMonth(1));
+        document.getElementById('monthPicker').addEventListener('change', (e) => {
+            if (e.target.value) {
+                state.selectedMonth = e.target.value;
+                syncDefaultDateInput();
+                renderAll();
+            }
+        });
+
+        // Bootstrap App
+        window.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            setFormType('expense');
+            syncDefaultDateInput();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
